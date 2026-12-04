@@ -16,7 +16,7 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql://vectorbrain:vectorbrain@localhost:5433/vectorbrain"
     groq_api_key: str = ""
-    groq_model: str = "llama-3.1-8b-instant"
+    groq_model: str = "qwen/qwen3.8-27b"
     embedding_model: str = "BAAI/bge-small-en-v1.5"
     embedding_dim: int = 384
     chunk_size: int = 750

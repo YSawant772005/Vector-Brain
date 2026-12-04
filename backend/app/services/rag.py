@@ -3,16 +3,30 @@
 from __future__ import annotations
 
 import json
+import logging
 import time
 from collections.abc import Iterator
 from typing import Any
 
-from groq import Groq
+from groq import Groq, NotFoundError
 
 from app import db
 from app.config import settings
 from app.models import ChatResponse, SourceCitation
 from app.services.embeddings import embedding_service
+
+logger = logging.getLogger(__name__)
+
+PREFERRED_CHAT_MODELS = (
+    "qwen/qwen3.8-27b",
+    "llama-3.3-70b-versatile",
+    "llama-3.1-8b-instant",
+    "openai/gpt-oss-20b",
+    "openai/gpt-oss-120b",
+    "allam-2-7b",
+)
+_NON_CHAT_TOKENS = ("whisper", "orpheus", "prompt-guard", "safeguard", "tts")
+_resolved_fallback_model: str | None = None
 
 SYSTEM_PROMPT = (
     "You are Vector-Brain, a precise research and study assistant. "
@@ -101,6 +115,52 @@ def _no_context_message(all_docs: bool, document_ids: list[int] | None) -> str:
     )
 
 
+def _resolve_fallback_model(client: Groq, failed_model: str) -> str | None:
+    """Discover an accessible chat-capable Groq model when the configured model returns 404."""
+    global _resolved_fallback_model
+    if _resolved_fallback_model and _resolved_fallback_model != failed_model:
+        return _resolved_fallback_model
+
+    available = [
+        m.id
+        for m in client.models.list().data
+        if m.id != failed_model and not any(tok in m.id.lower() for tok in _NON_CHAT_TOKENS)
+    ]
+    if not available:
+        return None
+
+    for candidate in PREFERRED_CHAT_MODELS:
+        if candidate in available:
+            _resolved_fallback_model = candidate
+            return candidate
+
+    _resolved_fallback_model = available[0]
+    return _resolved_fallback_model
+
+
+def _create_completion(client: Groq, messages: list[dict[str, str]], stream: bool) -> Any:
+    """Create a Groq chat completion with automatic 404 model fallback."""
+    model = _resolved_fallback_model or settings.groq_model
+    try:
+        return client.chat.completions.create(
+            model=model,
+            messages=messages,
+            temperature=0.2,
+            stream=stream,
+        )
+    except NotFoundError:
+        fallback = _resolve_fallback_model(client, model)
+        if not fallback:
+            raise
+        logger.warning("Groq model %s unavailable; falling back to %s", model, fallback)
+        return client.chat.completions.create(
+            model=fallback,
+            messages=messages,
+            temperature=0.2,
+            stream=stream,
+        )
+
+
 def generate_groq_answer(
     question: str,
     chunks: list[SourceCitation],
@@ -123,12 +183,7 @@ def generate_groq_answer(
 
     client = _get_groq_client()
     messages = build_messages(question, chunks)
-    completion = client.chat.completions.create(
-        model=settings.groq_model,
-        messages=messages,
-        temperature=0.2,
-        stream=False,
-    )
+    completion = _create_completion(client, messages, stream=False)
     answer = completion.choices[0].message.content or ""
     latency_ms = round((time.perf_counter() - t_start) * 1000, 2)
     return ChatResponse(
@@ -167,12 +222,7 @@ def stream_groq_answer(
     try:
         client = _get_groq_client()
         messages = build_messages(question, chunks)
-        stream = client.chat.completions.create(
-            model=settings.groq_model,
-            messages=messages,
-            temperature=0.2,
-            stream=True,
-        )
+        stream = _create_completion(client, messages, stream=True)
         for chunk in stream:
             if not chunk.choices:
                 continue

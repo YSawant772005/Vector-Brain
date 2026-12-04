@@ -17,7 +17,7 @@ See [ARCHITECTURE.md](./ARCHITECTURE.md) for the full system diagram, directory 
 | **PDF Parsing** | Docling (`DocumentConverter`) | Extracts structured page-aware text from uploaded PDFs |
 | **Embeddings** | FastEmbed (`BAAI/bge-small-en-v1.5`) | Generates 384-dimensional vectors locally via ONNX |
 | **Vector DB** | PostgreSQL + `pgvector` | Stores chunks in `vector(384)` with HNSW cosine similarity index (`<=>`) |
-| **LLM Inference** | Groq API (`llama-3.1-8b-instant`) | Ultra-fast streaming answers grounded in retrieved document excerpts |
+| **LLM Inference** | Groq API (`qwen/qwen3.8-27b`) | Ultra-fast streaming answers grounded in retrieved document excerpts |
 
 ---
 
