@@ -1,4 +1,4 @@
-# Vector-Brain — Notebook LLM Lite
+﻿# Vector-Brain â€” Notebook LLM Lite
 
 A full-stack **Multi-Document Research AI ("Second Brain" for studying)** built with **Vue.js 3**, **FastAPI**, **Docling**, **PostgreSQL (`pgvector`)**, and the **Groq API**.
 
@@ -17,7 +17,7 @@ Students and researchers working across multiple textbooks, slide decks, and res
 ## Key Features & Product Decisions
 
 - **Page-Level Provenance:** `Docling` parses PDFs page-by-page so every row in PostgreSQL `document_chunks` stores `filename` and `page_number`, powering expandable inline citations in the Vue 3 chat interface.
-- **Local ONNX Embeddings:** Generates 384-dim embeddings locally via `FastEmbed` (`BAAI/bge-small-en-v1.5`)—eliminating external embedding API latency and cost.
+- **Local ONNX Embeddings:** Generates 384-dim embeddings locally via `FastEmbed` (`BAAI/bge-small-en-v1.5`)â€”eliminating external embedding API latency and cost.
 - **Persistent `pgvector` Storage:** Uses PostgreSQL with an HNSW cosine index (`<=>`) and cascade deletes (`ON DELETE CASCADE`) so study collections persist across restarts.
 - **Real-Time SSE Streaming & XSS Safety:** Streams `sources`, `token`, and `done` events over Server-Sent Events while escaping untrusted markdown payloads.
 
@@ -94,3 +94,10 @@ The Vite dev server runs at **http://localhost:5173** and proxies `/api` request
 
 - **Scanned Image PDFs:** Purely image-based PDFs without embedded text require an upstream OCR pass (planned integration with page-level OCR routing).
 - **Single-Workspace Scope:** Multi-user authentication and separate notebook folders are planned for multi-tenant deployment.
+
+
+## My Role & Product Management Contributions (@YSawant772005)
+
+- **Role:** Product Designer & Full-Stack AI Builder (Trust UX -> Cost Trade-offs -> Implementation)
+- **Core Product Insight:** Students abandon AI study tools when answers lack verifiable citations. Made **page-level provenance** (ilename + page_number in document_chunks) a first-class schema requirement.
+- **Unit-Economics Decision:** Chose local ONNX FastEmbed (BAAI/bge-small-en-v1.5) + persistent PostgreSQL pgvector over paid embedding APIs and transient in-memory stores—eliminating per-upload embedding cost while preserving study libraries across restarts.
