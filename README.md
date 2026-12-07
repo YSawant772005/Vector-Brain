@@ -96,8 +96,8 @@ The Vite dev server runs at **http://localhost:5173** and proxies `/api` request
 - **Single-Workspace Scope:** Multi-user authentication and separate notebook folders are planned for multi-tenant deployment.
 
 
-## My Role & Product Management Contributions (@YSawant772005)
+## My Role & Product Decisions (@YSawant772005)
 
-- **Role:** Product Designer & Full-Stack AI Builder (Trust UX -> Cost Trade-offs -> Implementation)
-- **Core Product Insight:** Students abandon AI study tools when answers lack verifiable citations. Made **page-level provenance** (ilename + page_number in document_chunks) a first-class schema requirement.
-- **Unit-Economics Decision:** Chose local ONNX FastEmbed (BAAI/bge-small-en-v1.5) + persistent PostgreSQL pgvector over paid embedding APIs and transient in-memory stores—eliminating per-upload embedding cost while preserving study libraries across restarts.
+- **What I Owned:** Product concept, UX trust design, cost choices, and full-stack build.
+- **Solving User Trust:** Students stop using AI study tools when they can't check where an answer came from. I stored the exact file name and page number with every text chunk so users can click and verify every quote.
+- **Keeping Costs Down:** Ran document parsing (`Docling`) and embeddings (`FastEmbed`) locally with PostgreSQL `pgvector` so uploaded notes stay saved across sessions without paying per-upload embedding fees.
