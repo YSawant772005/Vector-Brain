@@ -26,14 +26,14 @@
         <div class="empty-brain-badge">
           <Brain :size="28" />
         </div>
-        <h2>Ask your Vector-Brain Notebook</h2>
+        <h2>Ask anything about your notes</h2>
         <p v-if="documents.length === 0">
-          Upload one or more PDFs, lecture notes, or markdown files in the left panel to begin
-          asking grounded, page-cited questions.
+          Add PDFs, lecture notes, or study guides on the left to get answers grounded in your
+          sources.
         </p>
         <p v-else>
-          Querying with 384-dim cosine similarity and real-time Groq streaming. Every answer cites
-          the exact source file and page number.
+          Ask questions across your uploaded materials. Every answer links back to the exact source
+          file and page.
         </p>
 
         <div class="prompt-chips">
@@ -71,10 +71,6 @@
               </div>
 
               <div class="assistant-meta-actions">
-                <span v-if="msg.latencyMs != null" class="latency-badge">
-                  <Clock :size="12" />
-                  <span>{{ formatLatencyLabel(msg) }}</span>
-                </span>
                 <button
                   v-if="msg.content && !msg.streaming"
                   type="button"
@@ -99,15 +95,15 @@
                 class="md-body"
                 v-html="renderSafeMarkdown(msg.content)"
               />
-              <span v-if="msg.streaming" class="streaming-cursor" aria-label="Streaming response" />
+              <span v-if="msg.streaming" class="streaming-cursor" aria-label="Generating answer" />
               <span v-if="msg.streaming && !msg.content" class="thinking-label">
-                Searching vector index & generating answer...
+                Reading your sources...
               </span>
             </div>
 
             <!-- Expandable Source Citation Chips -->
             <div v-if="msg.sources && msg.sources.length > 0" class="citations-section">
-              <div class="citations-label">Retrieved Sources ({{ msg.sources.length }})</div>
+              <div class="citations-label">Sources ({{ msg.sources.length }})</div>
               <div class="citation-chips">
                 <button
                   v-for="(source, idx) in msg.sources"
@@ -133,7 +129,7 @@
               >
                 <div class="excerpt-header">
                   <strong>{{ source.filename }}</strong>
-                  <span>Page {{ source.page_number }} • {{ formatMatchPct(source.similarity) }} match</span>
+                  <span>Page {{ source.page_number }}</span>
                 </div>
                 <p class="excerpt-text">{{ source.content }}</p>
               </div>
@@ -164,15 +160,15 @@
         >
           <Loader2 v-if="isStreaming" :size="16" class="spin" />
           <Send v-else :size="16" />
-          <span>{{ isStreaming ? 'Streaming' : 'Send' }}</span>
+          <span>{{ isStreaming ? 'Thinking' : 'Send' }}</span>
         </button>
       </div>
       <div class="composer-hint">
         <span v-if="documents.length === 0">
-          Upload at least one PDF, TXT, or MD file on the left to unlock Q&amp;A.
+          Add at least one document on the left to start asking questions.
         </span>
         <span v-else-if="!allDocs && selectedDocIds.length === 0">
-          Select at least one document in the left panel or switch back to "All Docs".
+          Select at least one document in the left panel or switch back to "All Sources".
         </span>
         <span v-else>
           Press <strong>Enter</strong> to send • <strong>Shift + Enter</strong> for new line
@@ -190,7 +186,6 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
-  Clock,
   Copy,
   FileText,
   Loader2,
@@ -199,7 +194,7 @@ import {
   Trash2,
 } from 'lucide-vue-next';
 import { streamChat } from '../services/api';
-import { formatDurationMs, renderSafeMarkdown } from '../utils/formatters';
+import { renderSafeMarkdown } from '../utils/formatters';
 
 const SUGGESTED_PROMPTS = [
   'Summarize the key concepts across my uploaded documents.',
@@ -246,43 +241,29 @@ const canSubmit = computed(() => {
 
 const scopeSummary = computed(() => {
   const total = props.documents.length;
-  if (total === 0) return 'Upload documents to start querying';
+  if (total === 0) return 'Add sources to start asking questions';
   if (props.allDocs) {
-    return `Querying all ${total} ${total === 1 ? 'document' : 'documents'}`;
+    return `Searching all ${total} ${total === 1 ? 'source' : 'sources'}`;
   }
   const selected = props.selectedDocIds.length;
-  return `Querying ${selected} selected ${selected === 1 ? 'document' : 'documents'}`;
+  return `Searching ${selected} selected ${selected === 1 ? 'source' : 'sources'}`;
 });
 
 const inputPlaceholder = computed(() => {
   if (props.documents.length === 0) {
-    return 'Upload a document to ask questions...';
+    return 'Add a document to ask questions...';
   }
   if (!props.allDocs && props.selectedDocIds.length === 0) {
-    return 'Select at least one document in Sources...';
+    return 'Select at least one source on the left...';
   }
   if (props.allDocs) {
-    return 'Ask a question across all documents...';
+    return 'Ask a question across your sources...';
   }
-  return `Ask across ${props.selectedDocIds.length} selected document${props.selectedDocIds.length === 1 ? '' : 's'}...`;
+  return `Ask across ${props.selectedDocIds.length} selected source${props.selectedDocIds.length === 1 ? '' : 's'}...`;
 });
 
-function formatMatchPct(similarity) {
-  const pct = Math.round(Number(similarity ?? 0) * 100);
-  return `${Math.max(0, Math.min(100, pct))}%`;
-}
-
 function formatCitationChip(source) {
-  return `Source: ${source.filename}, p. ${source.page_number} • ${formatMatchPct(source.similarity)} match`;
-}
-
-function formatLatencyLabel(msg) {
-  const total = formatDurationMs(msg.latencyMs);
-  const retrieval = formatDurationMs(msg.retrievalMs);
-  if (total && retrieval) {
-    return `${total} • retrieval ${retrieval}`;
-  }
-  return total || retrieval;
+  return `${source.filename} • p. ${source.page_number}`;
 }
 
 function isSourceExpanded(messageId, idx) {
@@ -432,7 +413,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   height: 100%;
   min-width: 0;
-  background: var(--bg-app);
+  background: radial-gradient(circle at top right, rgba(99, 102, 241, 0.04), transparent 45%), var(--bg-app);
 }
 
 .chat-header {
@@ -577,22 +558,22 @@ onBeforeUnmount(() => {
 
 .user-bubble {
   max-width: 78%;
-  padding: 0.72rem 1rem;
-  border-radius: 14px 14px 4px 14px;
-  background: var(--accent);
+  padding: 0.76rem 1.05rem;
+  border-radius: 16px 16px 4px 16px;
+  background: linear-gradient(135deg, #4f46e5, #4338ca);
   color: #ffffff;
   font-size: 0.92rem;
   line-height: 1.5;
   white-space: pre-wrap;
-  box-shadow: var(--shadow-sm);
+  box-shadow: 0 3px 12px rgba(79, 70, 229, 0.18);
 }
 
 .assistant-card {
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 0.95rem 1.1rem;
-  box-shadow: var(--shadow-sm);
+  padding: 1.05rem 1.2rem;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
 }
 
 .assistant-card.has-error {
@@ -624,20 +605,6 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-}
-
-.latency-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.18rem 0.5rem;
-  border-radius: 999px;
-  background: var(--success-bg);
-  border: 1px solid var(--success-border);
-  color: var(--success-text);
-  font-family: var(--font-mono);
-  font-size: 0.71rem;
-  font-weight: 500;
 }
 
 .copy-btn {

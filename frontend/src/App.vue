@@ -15,21 +15,16 @@
 
         <div class="brand">
           <div class="brand-logo">
-            <Brain :size="20" />
+            <Brain :size="19" />
           </div>
           <div class="brand-text">
             <h1>Vector-Brain</h1>
-            <span>Notebook LLM Lite</span>
+            <span>Research Notebook</span>
           </div>
         </div>
       </div>
 
       <div class="topbar-right">
-        <div class="doc-count-pill">
-          <FileText :size="14" />
-          <span>{{ documents.length }} {{ documents.length === 1 ? 'document' : 'documents' }}</span>
-        </div>
-
         <div
           class="health-pill"
           :class="healthBadgeClass"
@@ -126,16 +121,21 @@ const healthBadgeClass = computed(() => {
 });
 
 const healthLabel = computed(() => {
-  if (healthStatus.value.status === 'checking') return 'Checking API...';
-  if (healthStatus.value.status === 'offline') return 'Backend Offline';
-  if (healthStatus.value.database !== 'connected') return 'DB Disconnected';
-  if (!healthStatus.value.groq_configured) return 'DB Ready • Groq Key Needed';
-  return 'pgvector + Groq Ready';
+  if (healthStatus.value.status === 'checking') return 'Connecting...';
+  if (healthStatus.value.status === 'offline') return 'Unavailable';
+  if (healthStatus.value.database !== 'connected') return 'Unavailable';
+  if (!healthStatus.value.groq_configured) return 'Setup Needed';
+  return 'Ready';
 });
 
 const healthTooltip = computed(() => {
-  const h = healthStatus.value;
-  return `Status: ${h.status} | DB: ${h.database} | Groq: ${h.groq_configured ? 'configured' : 'missing'} | Embedder: ${h.embedding_model || 'n/a'} (click to refresh)`;
+  if (healthStatus.value.status === 'offline' || healthStatus.value.database !== 'connected') {
+    return 'Service is currently unavailable (click to retry)';
+  }
+  if (!healthStatus.value.groq_configured) {
+    return 'AI key not configured yet (click to refresh)';
+  }
+  return 'Notebook is ready (click to refresh)';
 });
 
 function showToast({ message, type = 'info' }) {
@@ -187,7 +187,7 @@ async function loadDocuments() {
   } catch (err) {
     showToast({
       type: 'error',
-      message: err?.message || 'Unable to load documents from backend.',
+      message: err?.message || 'Unable to load your documents.',
     });
   } finally {
     loadingDocs.value = false;
@@ -217,10 +217,11 @@ onBeforeUnmount(() => {
 }
 
 .topbar {
-  height: 58px;
+  height: 60px;
   flex-shrink: 0;
-  padding: 0 1.15rem;
-  background: var(--bg-surface);
+  padding: 0 1.25rem;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
@@ -283,19 +284,6 @@ onBeforeUnmount(() => {
   font-size: 0.78rem;
   font-weight: 500;
   color: var(--text-muted);
-}
-
-.doc-count-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.28rem 0.65rem;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--bg-subtle);
-  color: var(--text-secondary);
-  font-size: 0.77rem;
-  font-weight: 600;
 }
 
 .health-pill {
@@ -417,8 +405,7 @@ onBeforeUnmount(() => {
     display: inline-flex;
   }
 
-  .brand-text span,
-  .doc-count-pill {
+  .brand-text span {
     display: none;
   }
 

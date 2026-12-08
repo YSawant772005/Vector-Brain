@@ -20,7 +20,7 @@
       </div>
 
       <p class="sidebar-subtitle">
-        Upload textbooks, papers, or notes to index into pgvector.
+        Add textbooks, papers, or study notes.
       </p>
 
       <!-- Query scope switcher -->
@@ -32,7 +32,7 @@
             :class="{ active: allDocs }"
             @click="$emit('update:allDocs', true)"
           >
-            All Docs ({{ documents.length }})
+            All Sources ({{ documents.length }})
           </button>
           <button
             type="button"
@@ -83,8 +83,8 @@
         <Upload v-else :size="18" />
       </div>
       <div class="drop-zone-text">
-        <strong>{{ isDragging ? 'Drop files to index' : 'Drop PDFs or click to upload' }}</strong>
-        <span>Supports .pdf, .txt, .md • multi-file upload</span>
+        <strong>{{ isDragging ? 'Drop files to add' : 'Drop PDFs or click to upload' }}</strong>
+        <span>PDF, TXT, or Markdown</span>
       </div>
     </div>
 
@@ -106,9 +106,9 @@
           <span class="upload-state">
             {{
               item.status === 'uploading'
-                ? 'Parsing & embedding...'
+                ? 'Reading document...'
                 : item.status === 'done'
-                  ? 'Indexed'
+                  ? 'Added'
                   : item.error
             }}
           </span>
@@ -120,7 +120,7 @@
     <div class="doc-list-scroll">
       <div v-if="loadingDocs && documents.length === 0" class="empty-state">
         <Loader2 :size="24" class="spin muted-icon" />
-        <p>Loading indexed documents...</p>
+        <p>Loading your sources...</p>
       </div>
 
       <div v-else-if="documents.length === 0" class="empty-state">
@@ -164,13 +164,6 @@
           <div class="doc-info">
             <div class="doc-name" :title="doc.filename">{{ doc.filename }}</div>
             <div class="doc-meta">{{ formatDocumentMetadata(doc) }}</div>
-            <div class="doc-badges">
-              <span class="chunk-badge">{{ doc.chunk_count ?? 0 }} chunks</span>
-              <span class="ready-badge">
-                <Check :size="11" />
-                {{ doc.status || 'ready' }}
-              </span>
-            </div>
           </div>
 
           <div class="doc-actions" @click.stop>
@@ -207,7 +200,6 @@
 import { computed, onBeforeUnmount, ref } from 'vue';
 import {
   AlertCircle,
-  Check,
   CheckCircle2,
   FileText,
   Loader2,
@@ -326,7 +318,7 @@ async function uploadFiles(files) {
       emit('document-added', uploadedDoc);
       emit('notify', {
         type: 'success',
-        message: `Indexed "${uploadedDoc.filename}" (${uploadedDoc.chunk_count ?? 0} chunks).`,
+        message: `Added "${uploadedDoc.filename}".`,
       });
     } catch (err) {
       item.status = 'error';
@@ -753,13 +745,13 @@ defineExpose({ uploadFiles });
 
 .doc-card {
   display: flex;
-  align-items: flex-start;
-  gap: 0.6rem;
-  padding: 0.7rem 0.72rem;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.72rem 0.75rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--bg-surface);
-  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
 }
 
 .doc-card.is-selectable {
@@ -777,7 +769,8 @@ defineExpose({ uploadFiles });
 }
 
 .doc-check {
-  padding-top: 0.2rem;
+  display: flex;
+  align-items: center;
 }
 
 .doc-check input {
@@ -789,9 +782,9 @@ defineExpose({ uploadFiles });
 
 .doc-icon-badge {
   flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
   background: #fef2f2;
   color: #dc2626;
   display: grid;
@@ -816,34 +809,6 @@ defineExpose({ uploadFiles });
   margin-top: 0.15rem;
   font-size: 0.74rem;
   color: var(--text-muted);
-}
-
-.doc-badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  margin-top: 0.4rem;
-}
-
-.chunk-badge,
-.ready-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.2rem;
-  padding: 0.12rem 0.42rem;
-  border-radius: 999px;
-  font-size: 0.69rem;
-  font-weight: 600;
-}
-
-.chunk-badge {
-  background: var(--bg-subtle);
-  color: var(--text-secondary);
-}
-
-.ready-badge {
-  background: var(--success-bg);
-  color: var(--success-text);
 }
 
 .doc-actions {
