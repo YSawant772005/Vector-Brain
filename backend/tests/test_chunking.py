@@ -95,6 +95,23 @@ def test_parse_document_bytes_text_and_validation() -> None:
         parse_document_bytes("slides.pptx", b"fake-bytes")
 
 
+def test_parse_real_multipage_pdf_fast() -> None:
+    pdf_bytes = _build_pdf_bytes(
+        [
+            "Vector-Brain uses pgvector cosine distance on page one.",
+            "Groq LPU streams grounded answers on page two.",
+        ]
+    )
+    pages, page_count = parse_document_bytes("study_guide.pdf", pdf_bytes, parser_mode="fast")
+
+    assert page_count == 2
+    assert len(pages) == 2
+    assert pages[0][0] == 1
+    assert pages[1][0] == 2
+    assert "pgvector" in pages[0][1]
+    assert "Groq" in pages[1][1]
+
+
 def test_parse_real_multipage_pdf_with_docling() -> None:
     pdf_bytes = _build_pdf_bytes(
         [
@@ -102,7 +119,7 @@ def test_parse_real_multipage_pdf_with_docling() -> None:
             "Groq LPU streams grounded answers on page two.",
         ]
     )
-    pages, page_count = parse_document_bytes("study_guide.pdf", pdf_bytes)
+    pages, page_count = parse_document_bytes("study_guide.pdf", pdf_bytes, parser_mode="docling")
 
     assert page_count == 2
     assert len(pages) == 2

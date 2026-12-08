@@ -1,15 +1,19 @@
-"""Document parsing via Docling and page-preserving text chunking."""
+"""Document parsing (lightweight pypdf or Docling) and page-preserving text chunking."""
 
 from __future__ import annotations
 
 import inspect
+import io
 import os
 import re
 import tempfile
 from pathlib import Path
 from typing import Any
 
+from app.config import settings
+
 SUPPORTED_EXTENSIONS = {".pdf", ".txt", ".md"}
+VALID_PARSER_MODES = {"fast", "docling", "auto"}
 
 _converter: Any = None
 
@@ -101,10 +105,54 @@ def _extract_pages_from_docling_document(doc: Any) -> tuple[list[tuple[int, str]
     return pages_out, max(page_count, len(pages_out))
 
 
-def parse_document_bytes(filename: str, content: bytes) -> tuple[list[tuple[int, str]], int]:
+def _parse_pdf_fast(content: bytes) -> tuple[list[tuple[int, str]], int]:
+    """Extract per-page text with pypdf for low-memory, sub-second PDF ingestion."""
+    from pypdf import PdfReader
+
+    reader = PdfReader(io.BytesIO(content))
+    total_pages = len(reader.pages)
+    pages_out: list[tuple[int, str]] = []
+    for idx, page in enumerate(reader.pages, start=1):
+        text = _normalize_text(page.extract_text() or "")
+        if text:
+            pages_out.append((idx, text))
+    return pages_out, max(total_pages, len(pages_out))
+
+
+def _parse_pdf_docling(filename: str, content: bytes) -> tuple[list[tuple[int, str]], int]:
+    """Extract per-page text with Docling DocumentConverter."""
+    tmp_path: str | None = None
+    try:
+        with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp_file:
+            tmp_file.write(content)
+            tmp_path = tmp_file.name
+
+        converter = _get_converter()
+        result = converter.convert(tmp_path)
+        return _extract_pages_from_docling_document(result.document)
+    except DocumentParseError:
+        raise
+    except Exception as exc:
+        raise DocumentParseError(f"Failed to parse PDF '{filename}': {exc}") from exc
+    finally:
+        if tmp_path and os.path.exists(tmp_path):
+            try:
+                os.remove(tmp_path)
+            except OSError:
+                pass
+
+
+def parse_document_bytes(
+    filename: str,
+    content: bytes,
+    parser_mode: str | None = None,
+) -> tuple[list[tuple[int, str]], int]:
     """Parse uploaded file bytes into per-page text tuples and total page count.
 
-    Supports PDF (via Docling) as well as plain `.txt` and `.md` files.
+    `parser_mode` controls PDF extraction (defaults to `settings.pdf_parser`):
+    - `fast`: lightweight pypdf text extraction (low RAM, instant)
+    - `docling`: full Docling layout/OCR pipeline
+    - `auto`: fast pypdf first, falling back to Docling only when no text is extracted
     """
     if not content:
         raise EmptyDocumentError("Uploaded file is empty.")
@@ -122,26 +170,22 @@ def parse_document_bytes(filename: str, content: bytes) -> tuple[list[tuple[int,
             raise EmptyDocumentError("Uploaded text document contains no readable text.")
         return [(1, decoded)], 1
 
-    tmp_path: str | None = None
-    try:
-        with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp_file:
-            tmp_file.write(content)
-            tmp_path = tmp_file.name
+    mode = (parser_mode or settings.pdf_parser or "auto").strip().lower()
+    if mode not in VALID_PARSER_MODES:
+        mode = "auto"
 
-        converter = _get_converter()
-        result = converter.convert(tmp_path)
-        doc = result.document
-        pages, page_count = _extract_pages_from_docling_document(doc)
-    except DocumentParseError:
-        raise
-    except Exception as exc:
-        raise DocumentParseError(f"Failed to parse PDF '{filename}': {exc}") from exc
-    finally:
-        if tmp_path and os.path.exists(tmp_path):
-            try:
-                os.remove(tmp_path)
-            except OSError:
-                pass
+    if mode == "docling":
+        pages, page_count = _parse_pdf_docling(filename, content)
+    else:
+        try:
+            pages, page_count = _parse_pdf_fast(content)
+        except Exception as exc:
+            if mode == "fast":
+                raise DocumentParseError(f"Failed to parse PDF '{filename}': {exc}") from exc
+            pages, page_count = [], 0
+
+        if not pages and mode == "auto":
+            pages, page_count = _parse_pdf_docling(filename, content)
 
     if not pages:
         raise EmptyDocumentError(

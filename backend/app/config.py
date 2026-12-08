@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     groq_model: str = "qwen/qwen3.8-27b"
     embedding_model: str = "BAAI/bge-small-en-v1.5"
     embedding_dim: int = 384
+    pdf_parser: str = "auto"
     chunk_size: int = 750
     chunk_overlap: int = 120
     top_k: int = 5

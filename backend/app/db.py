@@ -31,11 +31,18 @@ def format_vector(embedding: list[float]) -> str:
     return "[" + ",".join(f"{float(val):.8f}" for val in embedding) + "]"
 
 
+def _normalize_dsn(dsn: str) -> str:
+    """Normalize postgres:// scheme to postgresql:// for psycopg."""
+    if dsn.startswith("postgres://"):
+        return "postgresql://" + dsn[len("postgres://") :]
+    return dsn
+
+
 def ensure_schema(database_url: str | None = None) -> None:
     """Execute db/init.sql idempotently to ensure extension, tables, and indexes exist."""
-    dsn = database_url or settings.database_url
+    dsn = _normalize_dsn(database_url or settings.database_url)
     sql = INIT_SQL_PATH.read_text(encoding="utf-8")
-    with psycopg.connect(dsn, autocommit=True, connect_timeout=5) as conn:
+    with psycopg.connect(dsn, autocommit=True, connect_timeout=15) as conn:
         conn.execute(sql)
         register_vector(conn)
 
@@ -46,15 +53,16 @@ def init_pool(database_url: str | None = None) -> ConnectionPool:
     if _pool is not None:
         return _pool
 
-    dsn = database_url or settings.database_url
+    dsn = _normalize_dsn(database_url or settings.database_url)
     _pool = ConnectionPool(
         conninfo=dsn,
         min_size=1,
         max_size=10,
         open=True,
-        timeout=5.0,
+        timeout=15.0,
+        check=ConnectionPool.check_connection,
         configure=_configure_connection,
-        kwargs={"row_factory": dict_row, "connect_timeout": 5},
+        kwargs={"row_factory": dict_row, "connect_timeout": 15},
     )
     return _pool
 

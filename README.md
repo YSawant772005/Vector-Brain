@@ -34,6 +34,28 @@ See [ARCHITECTURE.md](./ARCHITECTURE.md) for the full system diagram, directory 
 | **Vector DB** | PostgreSQL + `pgvector` | Stores chunks in `vector(384)` with HNSW cosine similarity index (`<=>`) |
 | **LLM Inference** | Groq API (`qwen/qwen3.8-27b`) | Fast streaming answers grounded in retrieved document excerpts |
 
+## Quick Start (Zero Docker — Free Cloud Postgres + Terminal)
+
+To avoid running Docker Desktop locally:
+
+1. **Create a free `pgvector` database on [Neon](https://neon.tech)** (free tier includes `pgvector` with no credit card):
+   - Create a project and copy the PostgreSQL connection string (`postgresql://...?sslmode=require`).
+2. **Configure `.env`**:
+   ```bash
+   cp .env.example .env
+   ```
+   Set:
+   - `DATABASE_URL=<your Neon connection string>`
+   - `GROQ_API_KEY=<your key from console.groq.com>`
+   - `PDF_PARSER=auto` (uses fast, low-RAM `pypdf` for normal PDFs and only loads Docling if a PDF has no extractable text)
+3. **Start backend + frontend in one terminal** (Windows PowerShell):
+   ```powershell
+   .\start-local.ps1
+   ```
+   Open **http://localhost:5173** in your browser. Press `Ctrl+C` to stop both servers.
+
+---
+
 ## Quick Start (Docker Compose)
 
 1. **Clone and configure environment:**
